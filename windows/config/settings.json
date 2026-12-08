@@ -11,6 +11,14 @@
     "_note": "Expandable VHDX: only uses as much space on C: as you actually store."
   },
 
+  "display": {
+    "transparency": true,
+    "_note": "true = frosted taskbar/Start (Windows default). false saves a little iGPU work."
+  },
+
+  "fastStartup": true,
+  "_fastStartupNote": "true = faster boot. Set false if dual-booting Linux (Windows drive stays locked) or for a clean driver state every boot.",
+
   "defenderScan": {
     "time": "02:00",
     "onlyIfIdle": true

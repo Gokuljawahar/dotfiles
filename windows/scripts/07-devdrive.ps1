@@ -38,17 +38,30 @@ Write-Ok 'Dev Drive trusted (Defender performance mode)'
 
 # 2. Re-attach at every boot (VHDX files are not mounted automatically)
 $mountScript = Join-Path (Split-Path $dd.vhdPath) 'mount-devdrive.ps1'
+$mountLog    = Join-Path (Split-Path $dd.vhdPath) 'mount-devdrive.log'
 @"
-`$img = Get-DiskImage -ImagePath '$($dd.vhdPath)' -ErrorAction SilentlyContinue
-if (`$img -and -not `$img.Attached) { Mount-DiskImage -ImagePath '$($dd.vhdPath)' | Out-Null }
-`$p = Get-DiskImage -ImagePath '$($dd.vhdPath)' | Get-Disk | Get-Partition | Where-Object Type -eq 'Basic'
-if (`$p.DriveLetter -ne '$L') { `$p | Set-Partition -NewDriveLetter '$L' }
+# Re-attaches the Dev Drive. Retries because storage services may not be ready right after boot.
+`$vhd = '$($dd.vhdPath)'; `$letter = '$L'
+for (`$i = 1; `$i -le 12; `$i++) {
+    try {
+        `$img = Get-DiskImage -ImagePath `$vhd -ErrorAction Stop
+        if (-not `$img.Attached) { Mount-DiskImage -ImagePath `$vhd -ErrorAction Stop | Out-Null }
+        `$p = Get-DiskImage -ImagePath `$vhd | Get-Disk | Get-Partition | Where-Object Type -eq 'Basic'
+        if (`$p.DriveLetter -ne `$letter) { `$p | Set-Partition -NewDriveLetter `$letter -ErrorAction Stop }
+        "`$(Get-Date -Format s) mounted on attempt `$i" | Out-File '$mountLog' -Append; exit 0
+    } catch { "`$(Get-Date -Format s) attempt `$i failed: `$(`$_.Exception.Message)" | Out-File '$mountLog' -Append; Start-Sleep 5 }
+}
+exit 1
 "@ | Set-Content $mountScript -Encoding UTF8
 $action    = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$mountScript`""
-$trigger   = New-ScheduledTaskTrigger -AtStartup
+$triggers  = @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -AtLogOn))   # logon = backup
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
-Register-ScheduledTask -TaskName 'DevDrive-Mount' -TaskPath '\dotfiles\' -Action $action -Trigger $trigger -Principal $principal -Force | Out-Null
-Write-Ok 'Scheduled task \dotfiles\DevDrive-Mount re-attaches it at boot'
+# Defaults only run on AC power; a laptop booting on battery would never mount the drive.
+$tset      = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+                 -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+Register-ScheduledTask -TaskName 'DevDrive-Mount' -TaskPath '\dotfiles\' -Action $action -Trigger $triggers `
+    -Principal $principal -Settings $tset -Force | Out-Null
+Write-Ok "Scheduled task \dotfiles\DevDrive-Mount re-attaches it at boot and sign-in, on battery too (log: $mountLog)"
 
 # 3. Folders, not indexed by Windows Search
 foreach ($f in $dd.folders) { New-Item -ItemType Directory -Force "${L}:\$f" | Out-Null }

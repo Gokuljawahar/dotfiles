@@ -52,8 +52,9 @@ if (Test-Admin) {
     Write-Ok 'Hardware-accelerated GPU scheduling on (after reboot)'
 } else { Write-Warn2 'HAGS needs admin' }
 
-Set-RegDword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'EnableTransparency' 0
-Write-Ok 'Transparency effects off'
+$transp = [bool]$settings.display.transparency
+Set-RegDword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'EnableTransparency' ([int]$transp)
+Write-Ok "Transparency effects $(if ($transp) {'on'} else {'off'})"
 
 Write-Step 'Background apps'
 $bg = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications'
@@ -95,7 +96,12 @@ if (Test-Admin) {
 
 Write-Step 'Fast Startup'
 if ($KeepFastStartup) { Write-Skip 'Fast Startup left as is (-KeepFastStartup)' }
-elseif (Test-Admin) {
+elseif (-not (Test-Admin)) { Write-Warn2 'Fast Startup needs admin' }
+elseif ($settings.fastStartup) {
+    powercfg /hibernate on | Out-Null   # Fast Startup depends on the hibernation file
+    Set-RegDword 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 1
+    Write-Ok 'Fast Startup on (set "fastStartup": false in config/settings.json if dual-booting Linux)'
+} else {
     Set-RegDword 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 0
     Write-Ok 'Fast Startup off (clean driver state each boot, safe dual-boot with Linux)'
-} else { Write-Warn2 'Fast Startup needs admin' }
+}

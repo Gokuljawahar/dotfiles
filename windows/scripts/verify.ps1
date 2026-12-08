@@ -36,22 +36,24 @@ Check ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Advert
 Check ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -ErrorAction SilentlyContinue).BingSearchEnabled -eq 0) 'Bing in Start search off'
 Check ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' -ErrorAction SilentlyContinue).'01' -eq 1) 'Storage Sense on'
 Check (Test-Path "$env:USERPROFILE\.wslconfig") '.wslconfig present (WSL memory cap)'
+$set = Read-JsonConfig 'config\settings.json'
 $fs = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -ErrorAction SilentlyContinue).HiberbootEnabled
-Check ($fs -eq 0) 'Fast Startup off'
+Check ([bool]$fs -eq [bool]$set.fastStartup) "Fast Startup $(if ($set.fastStartup) {'on'} else {'off'}) (as configured)"
 Check ((Get-ItemProperty 'HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot' -ErrorAction SilentlyContinue).TurnOffWindowsCopilot -eq 1) 'Copilot off by policy'
 Check ((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' -ErrorAction SilentlyContinue).SearchOrderConfig -eq 0) 'Windows Update driver installs off (GPU drivers protected)'
 Check ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' -ErrorAction SilentlyContinue).DODownloadMode -eq 0) 'Delivery Optimization P2P off'
-Check ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).EnableTransparency -eq 0) 'Transparency effects off'
+$tr = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).EnableTransparency
+Check ([bool]$tr -eq [bool]$set.display.transparency) "Transparency $(if ($set.display.transparency) {'on'} else {'off'}) (as configured)"
 $edge = Get-ItemProperty 'HKCU:\Software\Policies\Microsoft\Edge' -ErrorAction SilentlyContinue
 Check ($edge.StartupBoostEnabled -eq 0 -and $edge.BackgroundModeEnabled -eq 0) 'Edge startup boost / background mode off'
 
 Write-Step 'Dev Drive & maintenance'
-$set = Read-JsonConfig 'config\settings.json'
 if ($set.devDrive.enabled) {
     $v = Get-Volume -DriveLetter $set.devDrive.letter -ErrorAction SilentlyContinue
     Check ($v -and $v.FileSystem -eq 'ReFS') "Dev Drive $($set.devDrive.letter): mounted (ReFS)"
     Check ([Environment]::GetEnvironmentVariable('npm_config_cache','User') -like "$($set.devDrive.letter):*") 'npm cache on Dev Drive'
-    Check (Get-ScheduledTask -TaskPath '\dotfiles\' -TaskName 'DevDrive-Mount' -ErrorAction SilentlyContinue) 'Dev Drive auto-mount task'
+    $mt = Get-ScheduledTask -TaskPath '\dotfiles\' -TaskName 'DevDrive-Mount' -ErrorAction SilentlyContinue
+    Check ($mt -and -not $mt.Settings.DisallowStartIfOnBatteries) 'Dev Drive auto-mount task (runs on battery too)'
 }
 Check (Get-ScheduledTask -TaskPath '\dotfiles\' -TaskName 'Maintain' -ErrorAction SilentlyContinue) 'Auto-debloat at sign-in task'
 
