@@ -1,0 +1,10 @@
+[wsl2]
+# Cap WSL2 / Docker Desktop memory so Windows stays responsive (16 GB system)
+memory=6GB
+processors=8
+swap=4GB
+
+[experimental]
+# Give unused memory back to Windows instead of holding it
+autoMemoryReclaim=gradual
+sparseVhd=true

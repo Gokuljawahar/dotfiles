@@ -1,0 +1,32 @@
+{
+  "_comment": "Apps installed by scripts/01-apps.ps1 via winget. Set \"enabled\": false to skip one. Add new apps with: winget search <name>",
+  "apps": [
+    { "id": "Git.Git",                          "group": "dev",      "enabled": true },
+    { "id": "GitHub.cli",                       "group": "dev",      "enabled": true },
+    { "id": "Microsoft.VisualStudioCode",       "group": "dev",      "enabled": true, "scope": "user" },
+    { "id": "JetBrains.WebStorm",               "group": "dev",      "enabled": true },
+    { "id": "Amazon.Kiro",                      "group": "dev",      "enabled": true, "scope": "user" },
+    { "id": "Google.AntigravityIDE",            "group": "dev",      "enabled": true, "scope": "user" },
+    { "id": "Google.AntigravityCLI",            "group": "dev",      "enabled": true },
+    { "id": "Microsoft.WindowsTerminal",        "group": "dev",      "enabled": true },
+    { "id": "CoreyButler.NVMforWindows",        "group": "runtime",  "enabled": true },
+    { "id": "Python.Python.3.14",               "group": "runtime",  "enabled": true },
+    { "id": "Python.Launcher",                  "group": "runtime",  "enabled": true },
+    { "id": "Rustlang.Rustup",                  "group": "runtime",  "enabled": true },
+    { "id": "Microsoft.DotNet.SDK.10",          "group": "runtime",  "enabled": true },
+    { "id": "Microsoft.VisualStudio.BuildTools","group": "runtime",  "enabled": true },
+    { "id": "Microsoft.WSL",                    "group": "runtime",  "enabled": true },
+    { "id": "Docker.DockerDesktop",             "group": "runtime",  "enabled": true },
+    { "id": "Google.CloudSDK",                  "group": "cloud",    "enabled": true },
+    { "id": "Brave.Brave",                      "group": "apps",     "enabled": true },
+    { "id": "VideoLAN.VLC",                     "group": "apps",     "enabled": true },
+    { "id": "Microsoft.Teams",                  "group": "apps",     "enabled": true },
+    { "id": "Microsoft.Outlook",                "group": "apps",     "enabled": true },
+    { "id": "Microsoft.OneDrive",               "group": "apps",     "enabled": true },
+    { "id": "9NKSQGP7F2NH",                     "group": "apps",     "enabled": true, "source": "msstore", "name": "WhatsApp" }
+  ],
+  "runtimes": {
+    "node": "26.14.0",
+    "rust": "stable"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "_comment": "Removed by scripts/02-debloat.ps1. All can be reinstalled from the Microsoft Store.",
+  "appx": [
+    "Microsoft.BingNews",
+    "Microsoft.BingWeather",
+    "Microsoft.BingSearch",
+    "Microsoft.MicrosoftSolitaireCollection",
+    "Clipchamp.Clipchamp",
+    "AdobeSystemsIncorporated.AdobeCreativeCloudExpress",
+    "7EE7776C.LinkedInforWindows",
+    "Microsoft.MicrosoftOfficeHub",
+    "Microsoft.GetHelp",
+    "Microsoft.WindowsFeedbackHub",
+    "MicrosoftCorporationII.MicrosoftFamily",
+    "Microsoft.PowerAutomateDesktop",
+    "Microsoft.Todos",
+    "Microsoft.Windows.DevHome",
+    "Microsoft.ZuneMusic",
+    "MicrosoftWindows.Client.WebExperience",
+    "Microsoft.Copilot"
+  ],
+  "win32": [
+    { "name": "Copilot",              "winget": "ARP\\Machine\\X86\\Microsoft Copilot" },
+    { "name": "NVIDIA FrameView SDK", "nvidiaPackage": "FrameViewSdk" }
+  ],
+  "startupDisable": [
+    "Docker Desktop",
+    "MicrosoftEdgeAutoLaunch_*",
+    "Teams"
+  ],
+  "servicesManual": [
+    "ASUSSystemAnalysis",
+    "ASUSSystemDiagnosis"
+  ]
+}
