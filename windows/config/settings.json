@@ -1,0 +1,39 @@
+{
+  "_comment": "Tunables for scripts/04-performance.ps1, 07-devdrive.ps1 and 08-maintenance.ps1.",
+
+  "devDrive": {
+    "enabled": true,
+    "vhdPath": "C:\\DevDrive\\DevDrive.vhdx",
+    "sizeGB": 100,
+    "letter": "D",
+    "label": "DevDrive",
+    "folders": ["code", "packages\\npm-cache", "packages\\pip-cache", "packages\\nuget", "packages\\cargo"],
+    "_note": "Expandable VHDX: only uses as much space on C: as you actually store."
+  },
+
+  "defenderScan": {
+    "time": "02:00",
+    "onlyIfIdle": true
+  },
+
+  "backgroundAppsDisable": [
+    "Microsoft.MicrosoftEdge.Stable",
+    "Microsoft.GamingApp",
+    "Microsoft.MicrosoftStickyNotes",
+    "Microsoft.Windows.Photos",
+    "Microsoft.WindowsCamera",
+    "Microsoft.WindowsSoundRecorder",
+    "Microsoft.XboxSpeechToTextOverlay",
+    "Microsoft.YourPhone",
+    "MicrosoftWindows.CrossDevice",
+    "MicrosoftCorporationII.QuickAssist",
+    "Microsoft.StartExperiencesApp",
+    "Microsoft.Paint",
+    "Microsoft.WindowsNotepad",
+    "Microsoft.WindowsCalculator",
+    "Microsoft.WindowsAlarms",
+    "Microsoft.WidgetsPlatformRuntime",
+    "Microsoft.Xbox.TCUI"
+  ],
+  "_backgroundKeep": "Not listed = untouched: Teams, Outlook, WhatsApp, OneDrive, Windows Security, Store, Terminal, NVIDIA/AMD/Realtek/ASUS, WSL, Game Bar overlay."
+}

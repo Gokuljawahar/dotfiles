@@ -1,42 +1,46 @@
 <#
 .SYNOPSIS
-    Rebuilds this Windows 11 machine: apps, debloat, privacy, performance, dev environment, drivers.
+    Rebuilds this Windows 11 machine: Dev Drive, apps, debloat, privacy, performance, dev environment,
+    auto-maintenance, drivers, then a health check.
 
 .EXAMPLE
     .\setup.ps1                         # everything (asks for admin once)
     .\setup.ps1 -Only debloat,privacy   # just some steps
-    .\setup.ps1 -Skip apps              # everything except installing apps
-    .\setup.ps1 -DisableFastStartup     # also turn off Fast Startup
+    .\setup.ps1 -Skip apps,devdrive     # everything except these
+    .\setup.ps1 -KeepFastStartup        # don't turn off Fast Startup
     .\setup.ps1 -Only verify            # read-only health check
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('apps','debloat','privacy','performance','dev','drivers','verify')]
+    [ValidateSet('devdrive','apps','debloat','privacy','performance','dev','maintenance','drivers','verify')]
     [string[]]$Only,
-    [ValidateSet('apps','debloat','privacy','performance','dev','drivers','verify')]
+    [ValidateSet('devdrive','apps','debloat','privacy','performance','dev','maintenance','drivers','verify')]
     [string[]]$Skip,
-    [switch]$DisableFastStartup
+    [switch]$KeepFastStartup,
+    [switch]$NoExit
 )
 
 . "$PSScriptRoot\scripts\common.ps1"
 
-# Re-launch elevated (same user account) so service, HKLM and Copilot changes work.
+# Re-launch elevated (same user account) so service, HKLM, Dev Drive and task changes work.
 if (-not (Test-Admin)) {
     Write-Host 'Requesting administrator rights...' -ForegroundColor Yellow
-    $argList = @('-NoProfile','-ExecutionPolicy','Bypass','-NoExit','-File', "`"$PSCommandPath`"")
-    if ($Only) { $argList += @('-Only', ($Only -join ',')) }
-    if ($Skip) { $argList += @('-Skip', ($Skip -join ',')) }
-    if ($DisableFastStartup) { $argList += '-DisableFastStartup' }
-    Start-Process powershell.exe -Verb RunAs -ArgumentList $argList
+    $cmd = "& '$PSCommandPath'"
+    if ($Only) { $cmd += " -Only $($Only -join ',')" }
+    if ($Skip) { $cmd += " -Skip $($Skip -join ',')" }
+    if ($KeepFastStartup) { $cmd += ' -KeepFastStartup' }
+    Start-Process powershell.exe -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-NoExit','-Command', $cmd
     return
 }
 
 $steps = [ordered]@{
+    devdrive    = { & "$PSScriptRoot\scripts\07-devdrive.ps1" }        # first, so toolchains install onto it
     apps        = { & "$PSScriptRoot\scripts\01-apps.ps1" }
     debloat     = { & "$PSScriptRoot\scripts\02-debloat.ps1" }
     privacy     = { & "$PSScriptRoot\scripts\03-privacy.ps1" }
-    performance = { & "$PSScriptRoot\scripts\04-performance.ps1" -DisableFastStartup:$DisableFastStartup }
+    performance = { & "$PSScriptRoot\scripts\04-performance.ps1" -KeepFastStartup:$KeepFastStartup }
     dev         = { & "$PSScriptRoot\scripts\05-dev.ps1" }
+    maintenance = { & "$PSScriptRoot\scripts\08-maintenance.ps1" }
     drivers     = { & "$PSScriptRoot\scripts\06-drivers.ps1" }
     verify      = { & "$PSScriptRoot\scripts\verify.ps1" }
 }
@@ -53,4 +57,4 @@ foreach ($name in $steps.Keys) {
 
 Stop-Transcript | Out-Null
 Write-Host "`nDone. Log: $log" -ForegroundColor Green
-Write-Host 'Restart Windows to apply everything (HAGS, Start menu, WSL cap).' -ForegroundColor Green
+Write-Host 'Restart Windows to apply everything (Fast Startup, GPU scheduling, Start menu, WSL cap).' -ForegroundColor Green

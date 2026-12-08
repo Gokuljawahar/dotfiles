@@ -1,7 +1,8 @@
-# Startup apps, background services, Storage Sense, graphics tweaks and (optionally) Fast Startup.
-param([switch]$DisableFastStartup)
+# Startup apps, background services/apps, Storage Sense, graphics, driver lock, Defender, Fast Startup.
+param([switch]$KeepFastStartup)
 . "$PSScriptRoot\common.ps1"
-$cfg = Read-JsonConfig 'config\bloatware.json'
+$cfg      = Read-JsonConfig 'config\bloatware.json'
+$settings = Read-JsonConfig 'config\settings.json'
 
 Write-Step 'Startup apps'
 $run      = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
@@ -51,10 +52,50 @@ if (Test-Admin) {
     Write-Ok 'Hardware-accelerated GPU scheduling on (after reboot)'
 } else { Write-Warn2 'HAGS needs admin' }
 
-if ($DisableFastStartup) {
-    Write-Step 'Fast Startup'
-    if (Test-Admin) {
-        Set-RegDword 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 0
-        Write-Ok 'Fast Startup off (clean driver state each boot, safe dual-boot with Linux)'
-    } else { Write-Warn2 'Fast Startup needs admin' }
+Set-RegDword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'EnableTransparency' 0
+Write-Ok 'Transparency effects off'
+
+Write-Step 'Background apps'
+$bg = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications'
+foreach ($name in $settings.backgroundAppsDisable) {
+    $pkg = Get-AppxPackage -Name $name -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $pkg) { Write-Skip "$name (not installed)"; continue }
+    $k = Join-Path $bg $pkg.PackageFamilyName
+    Set-RegDword $k 'Disabled' 1
+    Set-RegDword $k 'DisabledByUser' 1
+    Write-Ok "Background off: $name"
 }
+
+Write-Step 'Driver updates (prevent Windows Update overwriting GPU drivers)'
+if (Test-Admin) {
+    # Settings > System > About > Device installation settings = "No"
+    Set-RegDword 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' 'SearchOrderConfig' 0
+    Set-RegDword 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1
+    # Group-policy equivalent (honoured on Pro; harmless on Home)
+    Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'ExcludeWUDriversInQualityUpdate' 1
+    Write-Ok 'Windows Update will not replace drivers. Update GPU via NVIDIA app / AMD Adrenalin, chipset via MyASUS.'
+} else { Write-Warn2 'Driver lock needs admin' }
+
+Write-Step 'Delivery Optimization (no P2P update uploads)'
+if (Test-Admin) {
+    Set-RegDword 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' 'DODownloadMode' 0
+    Set-RegDword 'Registry::HKEY_USERS\S-1-5-20\Software\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Settings' 'DownloadMode' 0
+    Write-Ok 'Updates download from Microsoft only; no uploading to other PCs'
+} else { Write-Warn2 'Delivery Optimization needs admin' }
+
+Write-Step 'Microsoft Defender scan schedule'
+if (Test-Admin) {
+    try {
+        $at = [DateTime]::Today.Add([TimeSpan]::Parse($settings.defenderScan.time))
+        Set-MpPreference -ScanScheduleDay 0 -ScanScheduleTime $at `
+                         -ScanOnlyIfIdleEnabled ([bool]$settings.defenderScan.onlyIfIdle) -ErrorAction Stop
+        Write-Ok "Daily scan at $($settings.defenderScan.time), only when idle"
+    } catch { Write-Fail "Defender schedule: $($_.Exception.Message)" }
+} else { Write-Warn2 'Defender schedule needs admin' }
+
+Write-Step 'Fast Startup'
+if ($KeepFastStartup) { Write-Skip 'Fast Startup left as is (-KeepFastStartup)' }
+elseif (Test-Admin) {
+    Set-RegDword 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 0
+    Write-Ok 'Fast Startup off (clean driver state each boot, safe dual-boot with Linux)'
+} else { Write-Warn2 'Fast Startup needs admin' }

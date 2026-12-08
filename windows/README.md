@@ -22,21 +22,29 @@ cd $HOME\dotfiles\windows
 
 ## What each step does
 
+Steps run in this order:
+
 | Step | Script | What it does |
 |---|---|---|
+| `devdrive` | `scripts/07-devdrive.ps1` | 100 GB expandable **Dev Drive** (ReFS, Defender performance mode) at `D:`, auto-mounted at boot; npm/pip/NuGet/Cargo caches moved onto it; put code in `D:\code` |
 | `apps` | `scripts/01-apps.ps1` | Installs everything in `config/apps.json` via winget, Node (nvm), Rust, Claude Code |
-| `debloat` | `scripts/02-debloat.ps1` | Removes the apps in `config/bloatware.json` (News, Weather, Copilot, Widgets, Clipchamp…) |
-| `privacy` | `scripts/03-privacy.ps1` | Start menu ads/suggestions, Bing in search, advertising ID, feedback prompts: off |
-| `performance` | `scripts/04-performance.ps1` | Disables Docker/Edge/Teams at startup, ASUS diagnostic services to Manual, Storage Sense, Game Mode, GPU scheduling. `-DisableFastStartup` optional |
+| `debloat` | `scripts/02-debloat.ps1` | Removes the apps in `config/bloatware.json` (News, Weather, Copilot, Widgets, Clipchamp…), also for new user profiles |
+| `privacy` | `scripts/03-privacy.ps1` | Start menu ads/suggestions, Store "suggested" installs, Bing in search, Copilot, Edge startup boost/background mode, advertising ID, feedback prompts: off |
+| `performance` | `scripts/04-performance.ps1` | Startup apps off, ASUS diagnostic services Manual, idle Store apps can't run in background, Storage Sense, Game Mode, GPU scheduling, transparency off, **Windows Update can't replace drivers**, Delivery Optimization P2P off, Defender scan at 02:00 when idle, Fast Startup off |
 | `dev` | `scripts/05-dev.ps1` | `.wslconfig` (6 GB cap for WSL/Docker), Claude Code MCP servers, git defaults |
+| `maintenance` | `scripts/08-maintenance.ps1` | Scheduled task that re-runs debloat + privacy 2 min after every sign-in, so feature updates can't bring bloat back |
 | `drivers` | `scripts/06-drivers.ps1` | Checks AMD/NVIDIA driver versions, opens the official download page if outdated |
 | `verify` | `scripts/verify.ps1` | Read-only: confirms everything above + checks for freezes / GPU resets in the last 7 days |
 
 ```powershell
 .\setup.ps1 -Only debloat,privacy     # pick steps
-.\setup.ps1 -Skip apps                # everything except installs
-.\setup.ps1 -DisableFastStartup       # also turn off Fast Startup (recommended when dual-booting Linux)
+.\setup.ps1 -Skip apps,devdrive       # everything except these
+.\setup.ps1 -KeepFastStartup          # leave Fast Startup on
 ```
+
+Tunables (Dev Drive size/letter, Defender scan time, which apps may run in the background) live in `config/settings.json`.
+
+> **Drivers:** because Windows Update no longer installs drivers, update GPU drivers from the **NVIDIA app** and **AMD Adrenalin**, and chipset/BIOS from **MyASUS**. To undo: Settings → System → About → Device installation settings → Yes.
 
 Every step is safe to re-run: it skips what is already done.
 

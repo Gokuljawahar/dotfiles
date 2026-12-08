@@ -37,7 +37,23 @@ Check ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search
 Check ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' -ErrorAction SilentlyContinue).'01' -eq 1) 'Storage Sense on'
 Check (Test-Path "$env:USERPROFILE\.wslconfig") '.wslconfig present (WSL memory cap)'
 $fs = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -ErrorAction SilentlyContinue).HiberbootEnabled
-Write-Host "  Fast Startup: $(if ($fs -eq 0) {'off'} else {'on'})"
+Check ($fs -eq 0) 'Fast Startup off'
+Check ((Get-ItemProperty 'HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot' -ErrorAction SilentlyContinue).TurnOffWindowsCopilot -eq 1) 'Copilot off by policy'
+Check ((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' -ErrorAction SilentlyContinue).SearchOrderConfig -eq 0) 'Windows Update driver installs off (GPU drivers protected)'
+Check ((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' -ErrorAction SilentlyContinue).DODownloadMode -eq 0) 'Delivery Optimization P2P off'
+Check ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).EnableTransparency -eq 0) 'Transparency effects off'
+$edge = Get-ItemProperty 'HKCU:\Software\Policies\Microsoft\Edge' -ErrorAction SilentlyContinue
+Check ($edge.StartupBoostEnabled -eq 0 -and $edge.BackgroundModeEnabled -eq 0) 'Edge startup boost / background mode off'
+
+Write-Step 'Dev Drive & maintenance'
+$set = Read-JsonConfig 'config\settings.json'
+if ($set.devDrive.enabled) {
+    $v = Get-Volume -DriveLetter $set.devDrive.letter -ErrorAction SilentlyContinue
+    Check ($v -and $v.FileSystem -eq 'ReFS') "Dev Drive $($set.devDrive.letter): mounted (ReFS)"
+    Check ([Environment]::GetEnvironmentVariable('npm_config_cache','User') -like "$($set.devDrive.letter):*") 'npm cache on Dev Drive'
+    Check (Get-ScheduledTask -TaskPath '\dotfiles\' -TaskName 'DevDrive-Mount' -ErrorAction SilentlyContinue) 'Dev Drive auto-mount task'
+}
+Check (Get-ScheduledTask -TaskPath '\dotfiles\' -TaskName 'Maintain' -ErrorAction SilentlyContinue) 'Auto-debloat at sign-in task'
 
 Write-Step 'Stability (last 7 days)'
 $since = (Get-Date).AddDays(-7)
